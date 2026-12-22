@@ -71,6 +71,12 @@ Access and refresh tokens are stored in secure, HTTP-only cookies. Authenticatio
 - `POST /api/meetings/:meetingId/leave`
 - `POST /api/meetings/:meetingId/end`
 
+## LiveKit media setup
+
+Configure `LIVEKIT_URL`, `LIVEKIT_API_KEY`, and `LIVEKIT_API_SECRET` in `server/.env`.
+Run an accessible LiveKit server and use `LIVEKIT_STUN_URL` only as a default network hint.
+Production deployments should configure TURN/STUN infrastructure as required by network conditions.
+
 ## Security notes
 
 WebRTC media transport is encrypted, but this project will not claim end-to-end encryption unless additional E2EE is implemented. LiveKit credentials and JWT secrets must remain server-only.

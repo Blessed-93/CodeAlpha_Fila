@@ -8,7 +8,9 @@ import {
   Video,
   X,
 } from 'lucide-react'
+import { LiveKitRoom, VideoConference } from '@livekit/components-react'
 import { meetingService, type DashboardData, type MeetingSummary } from '../services/meetings'
+import { getLiveKitCredentials } from '../services/media'
 import type { AuthUser } from '../services/auth'
 
 interface DashboardPageProps {
@@ -26,6 +28,9 @@ export function DashboardPage({ user, onLogout }: DashboardPageProps) {
   const [meetingCode, setMeetingCode] = useState('')
   const [scheduledAt, setScheduledAt] = useState('')
   const [activeMeeting, setActiveMeeting] = useState<MeetingSummary | null>(null)
+  const [mediaToken, setMediaToken] = useState('')
+  const [mediaUrl, setMediaUrl] = useState('')
+  const [mediaLoading, setMediaLoading] = useState(false)
 
   const load = async () => {
     setLoading(true)
@@ -42,6 +47,21 @@ export function DashboardPage({ user, onLogout }: DashboardPageProps) {
   useEffect(() => {
     void load()
   }, [])
+
+  useEffect(() => {
+    if (!activeMeeting) return
+    setMediaLoading(true)
+    setError('')
+    getLiveKitCredentials(activeMeeting.id)
+      .then((credentials) => {
+        setMediaToken(credentials.token)
+        setMediaUrl(credentials.url)
+      })
+      .catch((caught) => {
+        setError(caught instanceof Error ? caught.message : 'Unable to connect to media server')
+      })
+      .finally(() => setMediaLoading(false))
+  }, [activeMeeting])
 
   const openMeetingModal = async (event: FormEvent) => {
     event.preventDefault()
@@ -102,25 +122,48 @@ export function DashboardPage({ user, onLogout }: DashboardPageProps) {
             </button>
           </div>
         </header>
-        <section className="grid min-h-[calc(100vh-4rem)] place-items-center px-6">
-          <div className="text-center">
-            <div className="mx-auto grid size-24 place-items-center rounded-full bg-[#70452F] text-3xl font-semibold">
-              {activeMeeting.participants?.length ?? 1}
+        <section className="relative h-[calc(100vh-4rem)]">
+          {mediaLoading && (
+            <div className="grid h-full place-items-center text-sm text-white/70">Connecting to Fila media...</div>
+          )}
+          {!mediaLoading && error && (
+            <div className="grid h-full place-items-center px-6 text-center">
+              <div>
+                <p className="text-red-300">{error}</p>
+                {activeMeeting.host.id === user.id && (
+                  <button
+                    type="button"
+                    className="mt-6 rounded-lg bg-[#E88735] px-5 py-3 text-sm font-semibold"
+                    onClick={() => void endMeeting()}
+                  >
+                    End meeting
+                  </button>
+                )}
+              </div>
             </div>
-            <h1 className="mt-5 text-2xl font-semibold">{activeMeeting.title}</h1>
-            <p className="mt-2 text-white/60">
-              Meeting room ready. Live media controls arrive in Milestone 5.
-            </p>
-            {activeMeeting.host.id === user.id && (
-              <button
-                type="button"
-                className="mt-6 rounded-lg bg-[#E88735] px-5 py-3 text-sm font-semibold"
-                onClick={() => void endMeeting()}
-              >
-                End meeting
-              </button>
-            )}
-          </div>
+          )}
+          {!mediaLoading && mediaToken && mediaUrl && (
+            <LiveKitRoom
+              serverUrl={mediaUrl}
+              token={mediaToken}
+              connect
+              video
+              audio
+              data-lk-theme="default"
+              onDisconnected={() => setActiveMeeting(null)}
+            >
+              <VideoConference />
+              {activeMeeting.host.id === user.id && (
+                <button
+                  type="button"
+                  className="absolute right-4 top-4 z-20 rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white"
+                  onClick={() => void endMeeting()}
+                >
+                  End meeting
+                </button>
+              )}
+            </LiveKitRoom>
+          )}
         </section>
       </main>
     )
