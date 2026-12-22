@@ -77,6 +77,14 @@ Configure `LIVEKIT_URL`, `LIVEKIT_API_KEY`, and `LIVEKIT_API_SECRET` in `server/
 Run an accessible LiveKit server and use `LIVEKIT_STUN_URL` only as a default network hint.
 Production deployments should configure TURN/STUN infrastructure as required by network conditions.
 
+## Screen sharing
+
+Screen sharing is published through LiveKit as a `ScreenShare` track. Fila limits active sharing to one participant per meeting through the media coordination endpoints:
+
+- `GET /api/media/screen-share/:meetingId`
+- `POST /api/media/screen-share/start`
+- `POST /api/media/screen-share/stop`
+
 ## Security notes
 
 WebRTC media transport is encrypted, but this project will not claim end-to-end encryption unless additional E2EE is implemented. LiveKit credentials and JWT secrets must remain server-only.

@@ -8,14 +8,65 @@ import {
   Video,
   X,
 } from 'lucide-react'
-import { LiveKitRoom, VideoConference } from '@livekit/components-react'
+import {
+  LiveKitRoom,
+  VideoConference,
+  useLocalParticipant,
+  useTracks,
+} from '@livekit/components-react'
+import { Track } from 'livekit-client'
 import { meetingService, type DashboardData, type MeetingSummary } from '../services/meetings'
-import { getLiveKitCredentials } from '../services/media'
+import { getLiveKitCredentials, screenShareService } from '../services/media'
 import type { AuthUser } from '../services/auth'
 
 interface DashboardPageProps {
   user: AuthUser
   onLogout: () => void
+}
+
+function ScreenShareStatus({ meetingId }: { meetingId: string }) {
+  const [shareError, setShareError] = useState('')
+  const { localParticipant } = useLocalParticipant()
+  const screenTracks = useTracks(
+    [{ source: Track.Source.ScreenShare, withPlaceholder: false }],
+    { onlySubscribed: false },
+  )
+  const localSharing = screenTracks.some(
+    (track) => track.participant.identity === localParticipant.identity,
+  )
+  const sharingTrack = screenTracks[0]
+
+  useEffect(() => {
+    if (localSharing) {
+      screenShareService.start(meetingId)
+        .then(() => setShareError(''))
+        .catch(async (caught) => {
+          setShareError(caught instanceof Error ? caught.message : 'Unable to start screen sharing')
+          await localParticipant.setScreenShareEnabled(false)
+        })
+    } else {
+      screenShareService.stop(meetingId).catch(() => undefined)
+    }
+  }, [localSharing, localParticipant, meetingId])
+
+  useEffect(() => () => {
+    screenShareService.stop(meetingId).catch(() => undefined)
+  }, [meetingId])
+
+  return (
+    <>
+      {sharingTrack && (
+        <div className="absolute left-1/2 top-20 z-30 -translate-x-1/2 rounded-full bg-[#70452F] px-4 py-2 text-xs font-semibold text-white shadow-lg">
+          {sharingTrack.participant.name ?? sharingTrack.participant.identity} is sharing their screen
+        </div>
+      )}
+      {shareError && (
+        <div className="absolute left-1/2 top-32 z-30 -translate-x-1/2 rounded-lg bg-red-700 px-4 py-2 text-xs text-white shadow-lg">
+          {shareError}
+        </div>
+      )}
+    </>
+  )
 }
 
 export function DashboardPage({ user, onLogout }: DashboardPageProps) {
@@ -152,6 +203,7 @@ export function DashboardPage({ user, onLogout }: DashboardPageProps) {
               data-lk-theme="default"
               onDisconnected={() => setActiveMeeting(null)}
             >
+              <ScreenShareStatus meetingId={activeMeeting.id} />
               <VideoConference />
               {activeMeeting.host.id === user.id && (
                 <button

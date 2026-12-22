@@ -3,6 +3,7 @@ import { Router } from 'express'
 import { z } from 'zod'
 import { prisma } from '../config/database'
 import { requireAuth, type AuthenticatedRequest } from '../middleware/auth'
+import { activeScreenSharers } from './media.routes'
 
 const router = Router()
 router.use(requireAuth)
@@ -176,6 +177,9 @@ router.post('/:meetingId/leave', async (request: AuthenticatedRequest, response)
     where: { id: participant.id },
     data: { status: 'LEFT', leftAt: new Date() },
   })
+  if (activeScreenSharers.get(meetingId) === request.userId) {
+    activeScreenSharers.delete(meetingId)
+  }
   response.json({ success: true })
 })
 
@@ -195,6 +199,7 @@ router.post('/:meetingId/end', async (request: AuthenticatedRequest, response) =
     where: { id: meeting.id },
     data: { status: 'ENDED', endedAt: new Date() },
   })
+  activeScreenSharers.delete(meeting.id)
   response.json({ success: true })
 })
 

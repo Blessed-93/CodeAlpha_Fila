@@ -7,6 +7,8 @@ import { requireAuth, type AuthenticatedRequest } from '../middleware/auth'
 const router = Router()
 router.use(requireAuth)
 
+export const activeScreenSharers = new Map<string, string>()
+
 router.post('/token', async (request: AuthenticatedRequest, response) => {
   const parsed = z.object({ meetingId: z.string().min(1) }).safeParse(request.body)
   if (!parsed.success) {
@@ -58,6 +60,43 @@ router.post('/token', async (request: AuthenticatedRequest, response) => {
     token: await token.toJwt(),
     url: process.env.LIVEKIT_URL,
   })
+})
+
+router.get('/screen-share/:meetingId', async (request: AuthenticatedRequest, response) => {
+  const meetingId = Array.isArray(request.params.meetingId)
+    ? request.params.meetingId[0]
+    : request.params.meetingId
+  response.json({ sharerUserId: activeScreenSharers.get(meetingId) ?? null })
+})
+
+router.post('/screen-share/start', async (request: AuthenticatedRequest, response) => {
+  const parsed = z.object({ meetingId: z.string().min(1) }).safeParse(request.body)
+  if (!parsed.success) {
+    response.status(400).json({ error: 'Meeting ID is required' })
+    return
+  }
+
+  const existing = activeScreenSharers.get(parsed.data.meetingId)
+  if (existing && existing !== request.userId) {
+    response.status(409).json({ error: 'Another participant is already sharing the screen' })
+    return
+  }
+
+  activeScreenSharers.set(parsed.data.meetingId, request.userId!)
+  response.json({ success: true })
+})
+
+router.post('/screen-share/stop', async (request: AuthenticatedRequest, response) => {
+  const parsed = z.object({ meetingId: z.string().min(1) }).safeParse(request.body)
+  if (!parsed.success) {
+    response.status(400).json({ error: 'Meeting ID is required' })
+    return
+  }
+
+  if (activeScreenSharers.get(parsed.data.meetingId) === request.userId) {
+    activeScreenSharers.delete(parsed.data.meetingId)
+  }
+  response.json({ success: true })
 })
 
 export default router
