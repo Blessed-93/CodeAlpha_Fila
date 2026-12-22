@@ -93,6 +93,18 @@ Screen sharing is published through LiveKit as a `ScreenShare` track. Fila limit
 
 Uploads are limited to 25 MB. Fila validates the declared MIME type and file signature, stores generated server-side filenames outside public routes, and requires meeting participation for access.
 
+## Collaborative whiteboard
+
+The room whiteboard uses the HTML Canvas API and authorized Socket.IO events:
+
+- `whiteboard:join`
+- `whiteboard:state`
+- `whiteboard:operation`
+- `whiteboard:sync`
+- `whiteboard:clear`
+
+Drawing operations are synchronized instead of sending full canvas images. The server retains the latest in-memory operation set and persists board state when PostgreSQL is available.
+
 ## Security notes
 
 WebRTC media transport is encrypted, but this project will not claim end-to-end encryption unless additional E2EE is implemented. LiveKit credentials and JWT secrets must remain server-only.

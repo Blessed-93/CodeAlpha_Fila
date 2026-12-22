@@ -20,6 +20,7 @@ import { Track } from 'livekit-client'
 import { meetingService, type DashboardData, type MeetingSummary } from '../services/meetings'
 import { getLiveKitCredentials, screenShareService } from '../services/media'
 import type { AuthUser } from '../services/auth'
+import { Whiteboard } from '../components/Whiteboard'
 import {
   downloadMeetingFile,
   listMeetingFiles,
@@ -94,6 +95,7 @@ export function DashboardPage({ user, onLogout }: DashboardPageProps) {
   const [meetingFiles, setMeetingFiles] = useState<SharedFile[]>([])
   const [uploadProgress, setUploadProgress] = useState<number | null>(null)
   const [fileError, setFileError] = useState('')
+  const [whiteboardOpen, setWhiteboardOpen] = useState(false)
 
   const load = async () => {
     setLoading(true)
@@ -200,6 +202,13 @@ export function DashboardPage({ user, onLogout }: DashboardPageProps) {
             <button
               type="button"
               className="rounded-lg border border-white/20 px-4 py-2 text-sm"
+              onClick={() => setWhiteboardOpen((open) => !open)}
+            >
+              Whiteboard
+            </button>
+            <button
+              type="button"
+              className="rounded-lg border border-white/20 px-4 py-2 text-sm"
               onClick={() => void navigator.clipboard.writeText(`${window.location.origin}/invite/${activeMeeting.code}`)}
             >
               Copy invite
@@ -257,6 +266,9 @@ export function DashboardPage({ user, onLogout }: DashboardPageProps) {
             </LiveKitRoom>
           )}
         </section>
+        {whiteboardOpen && (
+          <Whiteboard meetingId={activeMeeting.id} onClose={() => setWhiteboardOpen(false)} />
+        )}
         {filesOpen && (
           <aside className="fixed bottom-4 right-4 z-40 w-[min(360px,calc(100vw-2rem))] rounded-xl border border-white/10 bg-[#262626] p-4 shadow-2xl">
             <div className="flex items-center justify-between">

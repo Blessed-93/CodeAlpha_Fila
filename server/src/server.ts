@@ -9,6 +9,8 @@ import authRoutes from './routes/auth.routes'
 import meetingRoutes from './routes/meeting.routes'
 import mediaRoutes from './routes/media.routes'
 import fileRoutes from './routes/file.routes'
+import { Server as SocketServer } from 'socket.io'
+import { registerWhiteboard } from './sockets/whiteboard'
 
 dotenv.config()
 
@@ -16,6 +18,10 @@ const app = express()
 const httpServer = createServer(app)
 const port = Number(process.env.PORT ?? 4000)
 const clientUrl = process.env.CLIENT_URL ?? 'http://localhost:5173'
+const io = new SocketServer(httpServer, {
+  cors: { origin: clientUrl, credentials: true },
+})
+registerWhiteboard(io)
 
 app.disable('x-powered-by')
 app.use(cors({ origin: clientUrl, credentials: true }))
