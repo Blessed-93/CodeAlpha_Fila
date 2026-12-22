@@ -10,3 +10,7 @@ server/uploads/*
 
 # Generated Prisma client
 server/src/generated/
+
+# Local LiveKit runtime binaries
+tools/livekit/*.zip
+tools/livekit/*.exe

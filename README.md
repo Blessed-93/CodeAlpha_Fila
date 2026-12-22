@@ -72,6 +72,15 @@ Configure `LIVEKIT_URL`, `LIVEKIT_API_KEY`, and `LIVEKIT_API_SECRET` in process 
 Run an accessible LiveKit server and use `LIVEKIT_STUN_URL` only as a default network hint.
 Production deployments should configure TURN/STUN infrastructure as required by network conditions.
 
+For local development, the included Windows LiveKit server can be started with:
+
+```powershell
+.\tools\livekit\livekit-server.exe generate-keys
+.\tools\livekit\livekit-server.exe --dev --bind 0.0.0.0 --keys "API_KEY: API_SECRET"
+```
+
+The Fila API must receive matching `LIVEKIT_URL`, `LIVEKIT_API_KEY`, and `LIVEKIT_API_SECRET` process variables.
+
 ## Screen sharing
 
 Screen sharing is published through LiveKit as a `ScreenShare` track. Fila limits active sharing to one participant per meeting through the media coordination endpoints:
