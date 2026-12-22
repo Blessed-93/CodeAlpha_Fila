@@ -1,0 +1,52 @@
+# FILA
+
+Fila is a real-time video conferencing and collaboration platform built with React, Express, PostgreSQL, Prisma, WebRTC, Socket.IO, and LiveKit.
+
+## Project structure
+
+- `client/` - React, TypeScript, Vite, Tailwind CSS, and React Router frontend
+- `server/` - Express, TypeScript, Prisma, Socket.IO, and LiveKit backend
+- `.env.example` - non-secret root environment template
+- `server/.env.example` - backend environment template
+
+## Prerequisites
+
+- Node.js 20 or newer
+- npm
+- PostgreSQL
+- LiveKit server and credentials for media features
+
+## Installation
+
+```bash
+npm install --prefix client
+npm install --prefix server
+cp server/.env.example server/.env
+```
+
+Update `server/.env` with local secrets and database credentials. Never commit `.env` or real credentials.
+
+## Database setup
+
+Create a PostgreSQL database, set `DATABASE_URL` in `server/.env`, then:
+
+```bash
+npm run --prefix server prisma:generate
+npm run --prefix server prisma:migrate
+```
+
+## Development
+
+Run both applications in separate terminals:
+
+```bash
+npm run --prefix server dev
+npm run --prefix client dev
+```
+
+- Frontend: `http://localhost:5173`
+- Backend health: `http://localhost:4000/api/health`
+
+## Security notes
+
+WebRTC media transport is encrypted, but this project will not claim end-to-end encryption unless additional E2EE is implemented. LiveKit credentials and JWT secrets must remain server-only.
