@@ -1,0 +1,221 @@
+import { useEffect, useState, type FormEvent } from 'react'
+import {
+  CalendarDays,
+  FileText,
+  LogOut,
+  Menu,
+  Plus,
+  Video,
+  X,
+} from 'lucide-react'
+import { meetingService, type DashboardData, type MeetingSummary } from '../services/meetings'
+import type { AuthUser } from '../services/auth'
+
+interface DashboardPageProps {
+  user: AuthUser
+  onLogout: () => void
+}
+
+export function DashboardPage({ user, onLogout }: DashboardPageProps) {
+  const [data, setData] = useState<DashboardData | null>(null)
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(true)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [modal, setModal] = useState<'create' | 'join' | null>(null)
+  const [title, setTitle] = useState('')
+  const [meetingCode, setMeetingCode] = useState('')
+  const [scheduledAt, setScheduledAt] = useState('')
+  const [activeMeeting, setActiveMeeting] = useState<MeetingSummary | null>(null)
+
+  const load = async () => {
+    setLoading(true)
+    setError('')
+    try {
+      setData(await meetingService.dashboard())
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'Unable to load dashboard')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    void load()
+  }, [])
+
+  const openMeetingModal = async (event: FormEvent) => {
+    event.preventDefault()
+    setError('')
+    try {
+      if (modal === 'create') {
+        const meeting = await meetingService.create(
+          title,
+          scheduledAt ? new Date(scheduledAt).toISOString() : undefined,
+        )
+        setActiveMeeting(meeting)
+      } else {
+        const meeting = await meetingService.join(meetingCode.trim().toUpperCase())
+        setActiveMeeting(meeting)
+      }
+      setModal(null)
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'Unable to open meeting')
+    }
+  }
+
+  const leaveMeeting = async () => {
+    if (!activeMeeting) return
+    await meetingService.leave(activeMeeting.id)
+    setActiveMeeting(null)
+    await load()
+  }
+
+  const endMeeting = async () => {
+    if (!activeMeeting) return
+    await meetingService.end(activeMeeting.id)
+    setActiveMeeting(null)
+    await load()
+  }
+
+  if (activeMeeting) {
+    return (
+      <main className="min-h-screen bg-[#171717] text-white">
+        <header className="flex h-16 items-center justify-between border-b border-white/10 px-6">
+          <div>
+            <p className="font-semibold">{activeMeeting.title}</p>
+            <p className="text-xs text-white/60">Code {activeMeeting.code}</p>
+          </div>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              className="rounded-lg border border-white/20 px-4 py-2 text-sm"
+              onClick={() => void navigator.clipboard.writeText(`${window.location.origin}/invite/${activeMeeting.code}`)}
+            >
+              Copy invite
+            </button>
+            <button
+              type="button"
+              className="rounded-lg border border-white/20 px-4 py-2 text-sm"
+              onClick={() => void leaveMeeting()}
+            >
+              Leave
+            </button>
+          </div>
+        </header>
+        <section className="grid min-h-[calc(100vh-4rem)] place-items-center px-6">
+          <div className="text-center">
+            <div className="mx-auto grid size-24 place-items-center rounded-full bg-[#70452F] text-3xl font-semibold">
+              {activeMeeting.participants?.length ?? 1}
+            </div>
+            <h1 className="mt-5 text-2xl font-semibold">{activeMeeting.title}</h1>
+            <p className="mt-2 text-white/60">
+              Meeting room ready. Live media controls arrive in Milestone 5.
+            </p>
+            {activeMeeting.host.id === user.id && (
+              <button
+                type="button"
+                className="mt-6 rounded-lg bg-[#E88735] px-5 py-3 text-sm font-semibold"
+                onClick={() => void endMeeting()}
+              >
+                End meeting
+              </button>
+            )}
+          </div>
+        </section>
+      </main>
+    )
+  }
+
+  return (
+    <main className="min-h-screen bg-[#F8F5F1] text-[#171717]">
+      <nav className="flex h-16 items-center justify-between border-b border-black/10 bg-white px-5 md:px-10">
+        <button type="button" className="md:hidden" onClick={() => setMenuOpen((open) => !open)} aria-label="Toggle menu">
+          {menuOpen ? <X size={22} /> : <Menu size={22} />}
+        </button>
+        <a href="/" className="flex items-center gap-2 font-semibold"><span className="text-[#70452F]">FILA</span></a>
+        <div className="hidden items-center gap-6 md:flex">
+          <button type="button" className="text-sm font-medium">Meetings</button>
+          <span className="text-sm text-black/60">{user.fullName}</span>
+          <button type="button" onClick={onLogout} className="text-black/60" aria-label="Log out"><LogOut size={18} /></button>
+        </div>
+      </nav>
+
+      {menuOpen && (
+        <div className="border-b border-black/10 bg-white px-5 py-4 md:hidden">
+          <button type="button" onClick={onLogout} className="flex items-center gap-2 text-sm"><LogOut size={17} /> Log out</button>
+        </div>
+      )}
+
+      <section className="mx-auto max-w-6xl px-5 py-8 md:px-8">
+        <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
+          <div>
+            <p className="text-sm font-semibold uppercase tracking-[0.16em] text-[#E88735]">Dashboard</p>
+            <h1 className="mt-2 text-3xl font-semibold md:text-4xl">Welcome, {user.fullName}</h1>
+          </div>
+          <div className="flex gap-3">
+            <button type="button" onClick={() => setModal('join')} className="rounded-lg border border-[#70452F] px-4 py-3 text-sm font-semibold text-[#70452F]">Join meeting</button>
+            <button type="button" onClick={() => setModal('create')} className="flex items-center gap-2 rounded-lg bg-[#70452F] px-4 py-3 text-sm font-semibold text-white"><Plus size={17} /> Create meeting</button>
+          </div>
+        </div>
+
+        {error && <p className="mt-6 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
+
+        {loading ? (
+          <p className="mt-10 text-sm text-black/50">Loading meetings...</p>
+        ) : (
+          <div className="mt-8 grid gap-6 lg:grid-cols-3">
+            <section className="rounded-xl border border-black/10 bg-white p-5 lg:col-span-2">
+              <div className="flex items-center gap-2"><Video size={18} className="text-[#E88735]" /><h2 className="font-semibold">Recent meetings</h2></div>
+              <div className="mt-4 space-y-3">
+                {data?.recentMeetings.length ? data.recentMeetings.map((meeting) => (
+                  <button type="button" key={meeting.id} onClick={() => setActiveMeeting(meeting)} className="flex w-full items-center justify-between rounded-lg border border-black/10 px-4 py-3 text-left">
+                    <div><p className="font-medium">{meeting.title}</p><p className="mt-1 text-xs text-black/50">{meeting.code} · {meeting.status}</p></div>
+                    <span className="text-sm text-[#70452F]">Open</span>
+                  </button>
+                )) : <p className="py-8 text-center text-sm text-black/40">No recent meetings</p>}
+              </div>
+            </section>
+
+            <section className="rounded-xl border border-black/10 bg-white p-5">
+              <div className="flex items-center gap-2"><CalendarDays size={18} className="text-[#E88735]" /><h2 className="font-semibold">Upcoming</h2></div>
+              <div className="mt-4 space-y-3">
+                {data?.upcomingMeetings.length ? data.upcomingMeetings.map((meeting) => (
+                  <div key={meeting.id} className="rounded-lg bg-[#F8F5F1] px-4 py-3"><p className="text-sm font-medium">{meeting.title}</p><p className="mt-1 text-xs text-black/50">{meeting.scheduledAt ? new Date(meeting.scheduledAt).toLocaleString() : 'Not scheduled'}</p></div>
+                )) : <p className="py-8 text-center text-sm text-black/40">Nothing scheduled</p>}
+              </div>
+            </section>
+
+            <section className="rounded-xl border border-black/10 bg-white p-5 lg:col-span-3">
+              <div className="flex items-center gap-2"><FileText size={18} className="text-[#E88735]" /><h2 className="font-semibold">Recent shared files</h2></div>
+              {data?.recentFiles.length ? (
+                <div className="mt-4 divide-y divide-black/5">
+                  {data.recentFiles.map((file) => (
+                    <div key={file.id} className="flex items-center justify-between py-3"><div><p className="text-sm font-medium">{file.originalName}</p><p className="mt-1 text-xs text-black/50">{file.uploader.fullName} · {(file.size / 1024).toFixed(1)} KB</p></div><span className="text-xs text-black/40">{new Date(file.createdAt).toLocaleDateString()}</span></div>
+                  ))}
+                </div>
+              ) : <p className="py-8 text-center text-sm text-black/40">No shared files</p>}
+            </section>
+          </div>
+        )}
+      </section>
+
+      {modal && (
+        <div className="fixed inset-0 z-20 grid place-items-center bg-black/40 px-5" role="dialog" aria-modal="true">
+          <form onSubmit={openMeetingModal} className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl">
+            <div className="flex items-center justify-between"><h2 className="text-xl font-semibold">{modal === 'create' ? 'Create meeting' : 'Join meeting'}</h2><button type="button" onClick={() => setModal(null)} aria-label="Close"><X size={20} /></button></div>
+            {modal === 'create' ? (
+              <div className="mt-6 space-y-4">
+                <label className="block text-sm font-medium">Meeting title<input className="mt-2 w-full rounded-lg border border-black/15 px-4 py-3" value={title} onChange={(event) => setTitle(event.target.value)} required /></label>
+                <label className="block text-sm font-medium">Schedule (optional)<input type="datetime-local" className="mt-2 w-full rounded-lg border border-black/15 px-4 py-3" value={scheduledAt} onChange={(event) => setScheduledAt(event.target.value)} /></label>
+              </div>
+            ) : (
+              <label className="mt-6 block text-sm font-medium">Meeting code<input className="mt-2 w-full rounded-lg border border-black/15 px-4 py-3 uppercase" value={meetingCode} onChange={(event) => setMeetingCode(event.target.value)} required /></label>
+            )}
+            {error && <p className="mt-4 text-sm text-red-700">{error}</p>}
+            <button type="submit" className="mt-6 w-full rounded-lg bg-[#E88735] px-4 py-3 font-semibold text-white">{modal === 'create' ? 'Create' : 'Join'}</button>
+          </form>
+        </div>
+      )}
+    </main>
+  )
+}

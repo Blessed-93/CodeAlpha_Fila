@@ -6,6 +6,7 @@ import { rateLimit } from 'express-rate-limit'
 import { createServer } from 'node:http'
 import { prisma } from './config/database'
 import authRoutes from './routes/auth.routes'
+import meetingRoutes from './routes/meeting.routes'
 
 dotenv.config()
 
@@ -39,6 +40,7 @@ app.use('/api/auth/login', authLimiter)
 app.use('/api/auth/register', authLimiter)
 app.use('/api/auth/forgot-password', authLimiter)
 app.use('/api/auth', authRoutes)
+app.use('/api/meetings', meetingRoutes)
 
 app.get('/api/health', async (_request, response) => {
   try {

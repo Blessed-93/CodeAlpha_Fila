@@ -62,6 +62,15 @@ The authentication milestone provides:
 
 Access and refresh tokens are stored in secure, HTTP-only cookies. Authentication endpoints are rate limited.
 
+## Meeting API
+
+- `GET /api/meetings/dashboard`
+- `POST /api/meetings`
+- `GET /api/meetings/code/:code`
+- `POST /api/meetings/code/:code/join`
+- `POST /api/meetings/:meetingId/leave`
+- `POST /api/meetings/:meetingId/end`
+
 ## Security notes
 
 WebRTC media transport is encrypted, but this project will not claim end-to-end encryption unless additional E2EE is implemented. LiveKit credentials and JWT secrets must remain server-only.
