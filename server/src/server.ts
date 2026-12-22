@@ -11,6 +11,8 @@ import mediaRoutes from './routes/media.routes'
 import fileRoutes from './routes/file.routes'
 import { Server as SocketServer } from 'socket.io'
 import { registerWhiteboard } from './sockets/whiteboard'
+import helmet from 'helmet'
+import hpp from 'hpp'
 
 dotenv.config()
 
@@ -24,6 +26,10 @@ const io = new SocketServer(httpServer, {
 registerWhiteboard(io)
 
 app.disable('x-powered-by')
+app.use(helmet({
+  crossOriginResourcePolicy: { policy: 'cross-origin' },
+}))
+app.use(hpp())
 app.use(cors({ origin: clientUrl, credentials: true }))
 app.use(express.json({ limit: '1mb' }))
 app.use(express.urlencoded({ extended: true, limit: '1mb' }))
@@ -73,6 +79,19 @@ app.use((_request, response) => {
   response.status(404).json({ error: 'Not found' })
 })
 
-httpServer.listen(port, () => {
-  console.log(`Fila API listening on http://localhost:${port}`)
+app.use((error: unknown, _request: express.Request, response: express.Response, _next: express.NextFunction) => {
+  console.error(error)
+  response.status(500).json({
+    error: process.env.NODE_ENV === 'production'
+      ? 'An unexpected server error occurred'
+      : error instanceof Error ? error.message : 'An unexpected server error occurred',
+  })
 })
+
+export { app, httpServer }
+
+if (process.env.NODE_ENV !== 'test') {
+  httpServer.listen(port, () => {
+    console.log(`Fila API listening on http://localhost:${port}`)
+  })
+}

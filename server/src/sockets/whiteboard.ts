@@ -1,6 +1,7 @@
 import type { Server, Socket } from 'socket.io'
 import crypto from 'node:crypto'
 import jwt from 'jsonwebtoken'
+import { z } from 'zod'
 import { prisma } from '../config/database'
 import { Prisma } from '../generated/prisma/client'
 
@@ -17,6 +18,21 @@ interface BoardOperation {
 }
 
 const operations = new Map<string, BoardOperation[]>()
+
+const operationSchema = z.object({
+  id: z.string().min(1).max(128),
+  type: z.enum(['draw', 'text', 'clear']),
+  points: z.array(z.object({
+    x: z.number().finite().min(-100000).max(100000),
+    y: z.number().finite().min(-100000).max(100000),
+  })).max(500).optional(),
+  text: z.string().max(1000).optional(),
+  x: z.number().finite().min(-100000).max(100000).optional(),
+  y: z.number().finite().min(-100000).max(100000).optional(),
+  color: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
+  size: z.number().finite().min(1).max(100).optional(),
+  eraser: z.boolean().optional(),
+})
 
 const getUserId = (socket: Socket) => {
   const cookie = socket.handshake.headers.cookie
@@ -62,8 +78,9 @@ export function registerWhiteboard(io: Server) {
 
     socket.on('whiteboard:operation', (operation: BoardOperation) => {
       const meetingId = socket.data.meetingId as string | undefined
-      if (!meetingId || !operation || typeof operation.id !== 'string') return
-      if (!['draw', 'text', 'clear'].includes(operation.type)) return
+      const parsed = operationSchema.safeParse(operation)
+      if (!meetingId || !parsed.success) return
+      operation = parsed.data
 
       const current = operations.get(meetingId) ?? []
       const updated =

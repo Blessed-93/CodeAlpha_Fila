@@ -105,6 +105,19 @@ The room whiteboard uses the HTML Canvas API and authorized Socket.IO events:
 
 Drawing operations are synchronized instead of sending full canvas images. The server retains the latest in-memory operation set and persists board state when PostgreSQL is available.
 
+## Security and testing
+
+Fila applies HTTP security headers, parameter pollution protection, CORS restrictions, rate limiting, HTTP-only cookies, JWT expiration, bcrypt password hashing, secure file handling, and authenticated meeting routes.
+
+Run security and route checks with:
+
+```bash
+npm run --prefix server test
+npm run --prefix server build
+npm run --prefix client build
+npm run --prefix client lint
+```
+
 ## Security notes
 
 WebRTC media transport is encrypted, but this project will not claim end-to-end encryption unless additional E2EE is implemented. LiveKit credentials and JWT secrets must remain server-only.
