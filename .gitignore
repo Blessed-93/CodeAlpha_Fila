@@ -15,3 +15,6 @@ coverage/
 # Local uploads
 server/uploads/*
 !server/uploads/.gitkeep
+
+# Generated Prisma client
+server/src/generated/

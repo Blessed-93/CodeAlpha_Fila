@@ -4,6 +4,7 @@ import dotenv from 'dotenv'
 import express from 'express'
 import { rateLimit } from 'express-rate-limit'
 import { createServer } from 'node:http'
+import { prisma } from './config/database'
 
 dotenv.config()
 
@@ -27,11 +28,21 @@ app.use(
   }),
 )
 
-app.get('/api/health', (_request, response) => {
-  response.json({
-    status: 'ok',
-    service: 'Fila API',
-  })
+app.get('/api/health', async (_request, response) => {
+  try {
+    await prisma.$queryRaw`SELECT 1`
+    response.json({
+      status: 'ok',
+      service: 'Fila API',
+      database: 'connected',
+    })
+  } catch (error) {
+    response.status(503).json({
+      status: 'error',
+      service: 'Fila API',
+      database: 'unavailable',
+    })
+  }
 })
 
 app.use((_request, response) => {
