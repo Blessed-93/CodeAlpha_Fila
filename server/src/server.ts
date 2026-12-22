@@ -8,6 +8,7 @@ import { prisma } from './config/database'
 import authRoutes from './routes/auth.routes'
 import meetingRoutes from './routes/meeting.routes'
 import mediaRoutes from './routes/media.routes'
+import fileRoutes from './routes/file.routes'
 
 dotenv.config()
 
@@ -43,6 +44,7 @@ app.use('/api/auth/forgot-password', authLimiter)
 app.use('/api/auth', authRoutes)
 app.use('/api/meetings', meetingRoutes)
 app.use('/api/media', mediaRoutes)
+app.use('/api/files', fileRoutes)
 
 app.get('/api/health', async (_request, response) => {
   try {

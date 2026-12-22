@@ -85,6 +85,14 @@ Screen sharing is published through LiveKit as a `ScreenShare` track. Fila limit
 - `POST /api/media/screen-share/start`
 - `POST /api/media/screen-share/stop`
 
+## Meeting file sharing
+
+- `POST /api/files/:meetingId` uploads one private file
+- `GET /api/files/:meetingId` lists meeting files
+- `GET /api/files/:meetingId/:fileId/download` downloads a private file
+
+Uploads are limited to 25 MB. Fila validates the declared MIME type and file signature, stores generated server-side filenames outside public routes, and requires meeting participation for access.
+
 ## Security notes
 
 WebRTC media transport is encrypted, but this project will not claim end-to-end encryption unless additional E2EE is implemented. LiveKit credentials and JWT secrets must remain server-only.

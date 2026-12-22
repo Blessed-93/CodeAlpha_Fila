@@ -5,6 +5,8 @@ import {
   LogOut,
   Menu,
   Plus,
+  Download,
+  Upload,
   Video,
   X,
 } from 'lucide-react'
@@ -18,6 +20,12 @@ import { Track } from 'livekit-client'
 import { meetingService, type DashboardData, type MeetingSummary } from '../services/meetings'
 import { getLiveKitCredentials, screenShareService } from '../services/media'
 import type { AuthUser } from '../services/auth'
+import {
+  downloadMeetingFile,
+  listMeetingFiles,
+  uploadMeetingFile,
+  type SharedFile,
+} from '../services/files'
 
 interface DashboardPageProps {
   user: AuthUser
@@ -82,6 +90,10 @@ export function DashboardPage({ user, onLogout }: DashboardPageProps) {
   const [mediaToken, setMediaToken] = useState('')
   const [mediaUrl, setMediaUrl] = useState('')
   const [mediaLoading, setMediaLoading] = useState(false)
+  const [filesOpen, setFilesOpen] = useState(false)
+  const [meetingFiles, setMeetingFiles] = useState<SharedFile[]>([])
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null)
+  const [fileError, setFileError] = useState('')
 
   const load = async () => {
     setLoading(true)
@@ -112,6 +124,13 @@ export function DashboardPage({ user, onLogout }: DashboardPageProps) {
         setError(caught instanceof Error ? caught.message : 'Unable to connect to media server')
       })
       .finally(() => setMediaLoading(false))
+  }, [activeMeeting])
+
+  useEffect(() => {
+    if (!activeMeeting) return
+    listMeetingFiles(activeMeeting.id)
+      .then(setMeetingFiles)
+      .catch((caught) => setFileError(caught instanceof Error ? caught.message : 'Unable to load files'))
   }, [activeMeeting])
 
   const openMeetingModal = async (event: FormEvent) => {
@@ -148,6 +167,20 @@ export function DashboardPage({ user, onLogout }: DashboardPageProps) {
     await load()
   }
 
+  const handleFileUpload = async (file: globalThis.File | undefined) => {
+    if (!file || !activeMeeting) return
+    setFileError('')
+    setUploadProgress(0)
+    try {
+      const uploaded = await uploadMeetingFile(activeMeeting.id, file, setUploadProgress)
+      setMeetingFiles((current) => [uploaded, ...current])
+    } catch (caught) {
+      setFileError(caught instanceof Error ? caught.message : 'Upload failed')
+    } finally {
+      setUploadProgress(null)
+    }
+  }
+
   if (activeMeeting) {
     return (
       <main className="min-h-screen bg-[#171717] text-white">
@@ -157,6 +190,13 @@ export function DashboardPage({ user, onLogout }: DashboardPageProps) {
             <p className="text-xs text-white/60">Code {activeMeeting.code}</p>
           </div>
           <div className="flex gap-2">
+            <button
+              type="button"
+              className="flex items-center gap-2 rounded-lg border border-white/20 px-4 py-2 text-sm"
+              onClick={() => setFilesOpen((open) => !open)}
+            >
+              <Upload size={15} /> Files
+            </button>
             <button
               type="button"
               className="rounded-lg border border-white/20 px-4 py-2 text-sm"
@@ -217,6 +257,56 @@ export function DashboardPage({ user, onLogout }: DashboardPageProps) {
             </LiveKitRoom>
           )}
         </section>
+        {filesOpen && (
+          <aside className="fixed bottom-4 right-4 z-40 w-[min(360px,calc(100vw-2rem))] rounded-xl border border-white/10 bg-[#262626] p-4 shadow-2xl">
+            <div className="flex items-center justify-between">
+              <h2 className="font-semibold">Meeting files</h2>
+              <button type="button" onClick={() => setFilesOpen(false)} aria-label="Close files">
+                <X size={18} />
+              </button>
+            </div>
+            <label className="mt-4 flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-white/25 px-4 py-3 text-sm text-white/80">
+              <Upload size={16} />
+              Choose a file
+              <input
+                type="file"
+                className="hidden"
+                onChange={(event) => void handleFileUpload(event.target.files?.[0])}
+              />
+            </label>
+            {uploadProgress !== null && (
+              <div className="mt-3">
+                <div className="h-2 overflow-hidden rounded-full bg-white/10">
+                  <div className="h-full bg-[#E88735]" style={{ width: `${uploadProgress}%` }} />
+                </div>
+                <p className="mt-1 text-xs text-white/60">{uploadProgress}% uploaded</p>
+              </div>
+            )}
+            {fileError && <p className="mt-3 rounded-lg bg-red-900/40 px-3 py-2 text-xs text-red-200">{fileError}</p>}
+            <div className="mt-4 max-h-64 space-y-2 overflow-y-auto">
+              {meetingFiles.length ? meetingFiles.map((file) => (
+                <div key={file.id} className="flex items-center justify-between rounded-lg bg-white/5 px-3 py-2">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm">{file.originalName}</p>
+                    <p className="text-xs text-white/50">
+                      {file.uploader.fullName} · {(file.size / 1024).toFixed(1)} KB
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    className="ml-3 shrink-0 text-[#E88735]"
+                    onClick={() => void downloadMeetingFile(activeMeeting.id, file.id).catch((caught) => {
+                      setFileError(caught instanceof Error ? caught.message : 'Download failed')
+                    })}
+                    aria-label={`Download ${file.originalName}`}
+                  >
+                    <Download size={17} />
+                  </button>
+                </div>
+              )) : <p className="py-5 text-center text-xs text-white/40">No shared files</p>}
+            </div>
+          </aside>
+        )}
       </main>
     )
   }
