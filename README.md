@@ -6,8 +6,6 @@ Fila is a real-time video conferencing and collaboration platform built with Rea
 
 - `client/` - React, TypeScript, Vite, Tailwind CSS, and React Router frontend
 - `server/` - Express, TypeScript, Prisma, Socket.IO, and LiveKit backend
-- `.env.example` - non-secret root environment template
-- `server/.env.example` - backend environment template
 
 ## Prerequisites
 
@@ -21,19 +19,16 @@ Fila is a real-time video conferencing and collaboration platform built with Rea
 ```bash
 npm install --prefix client
 npm install --prefix server
-cp server/.env.example server/.env
 ```
 
-Update `server/.env` with local secrets and database credentials. Never commit `.env` or real credentials.
+Set secrets and database credentials in process environment variables or your deployment secret manager.
+Do not place real credentials in source files or commit them to Git.
 
 ## Database setup
 
-Create a PostgreSQL database, set `DATABASE_URL` in `server/.env`, then:
-
-```bash
-npm run --prefix server prisma:generate
-npm run --prefix server prisma:migrate
-```
+Create a PostgreSQL database and set `DATABASE_URL` in the process environment.
+Apply the SQL migration in `server/prisma/migrations/202612220001_initial_schema/migration.sql`
+to the target database using your PostgreSQL deployment process.
 
 ## Development
 
@@ -73,7 +68,7 @@ Access and refresh tokens are stored in secure, HTTP-only cookies. Authenticatio
 
 ## LiveKit media setup
 
-Configure `LIVEKIT_URL`, `LIVEKIT_API_KEY`, and `LIVEKIT_API_SECRET` in `server/.env`.
+Configure `LIVEKIT_URL`, `LIVEKIT_API_KEY`, and `LIVEKIT_API_SECRET` in process environment variables or your deployment secret manager.
 Run an accessible LiveKit server and use `LIVEKIT_STUN_URL` only as a default network hint.
 Production deployments should configure TURN/STUN infrastructure as required by network conditions.
 

@@ -1,6 +1,5 @@
 import cookieParser from 'cookie-parser'
 import cors from 'cors'
-import dotenv from 'dotenv'
 import express from 'express'
 import { rateLimit } from 'express-rate-limit'
 import { createServer } from 'node:http'
@@ -13,8 +12,6 @@ import { Server as SocketServer } from 'socket.io'
 import { registerWhiteboard } from './sockets/whiteboard'
 import helmet from 'helmet'
 import hpp from 'hpp'
-
-dotenv.config()
 
 const app = express()
 const httpServer = createServer(app)

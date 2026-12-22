@@ -17,3 +17,25 @@ body {
   min-width: 320px;
   min-height: 100vh;
 }
+
+button,
+input {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+@media (max-width: 640px) {
+  .lk-video-conference,
+  .lk-video-conference-inner,
+  .lk-grid-layout-wrapper,
+  .lk-focus-layout-wrapper {
+    min-height: 0;
+  }
+
+  .lk-control-bar {
+    max-width: calc(100vw - 1rem);
+  }
+}

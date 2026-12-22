@@ -110,13 +110,24 @@ export function DashboardPage({ user, onLogout }: DashboardPageProps) {
   }
 
   useEffect(() => {
-    void load()
+    let active = true
+    meetingService.dashboard()
+      .then((dashboard) => {
+        if (active) setData(dashboard)
+      })
+      .catch((caught) => {
+        if (active) setError(caught instanceof Error ? caught.message : 'Unable to load dashboard')
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+    return () => {
+      active = false
+    }
   }, [])
 
   useEffect(() => {
     if (!activeMeeting) return
-    setMediaLoading(true)
-    setError('')
     getLiveKitCredentials(activeMeeting.id)
       .then((credentials) => {
         setMediaToken(credentials.token)
@@ -138,6 +149,7 @@ export function DashboardPage({ user, onLogout }: DashboardPageProps) {
   const openMeetingModal = async (event: FormEvent) => {
     event.preventDefault()
     setError('')
+    setMediaLoading(true)
     try {
       if (modal === 'create') {
         const meeting = await meetingService.create(
@@ -158,6 +170,7 @@ export function DashboardPage({ user, onLogout }: DashboardPageProps) {
   const leaveMeeting = async () => {
     if (!activeMeeting) return
     await meetingService.leave(activeMeeting.id)
+    setMediaLoading(false)
     setActiveMeeting(null)
     await load()
   }
@@ -165,6 +178,7 @@ export function DashboardPage({ user, onLogout }: DashboardPageProps) {
   const endMeeting = async () => {
     if (!activeMeeting) return
     await meetingService.end(activeMeeting.id)
+    setMediaLoading(false)
     setActiveMeeting(null)
     await load()
   }
@@ -250,7 +264,10 @@ export function DashboardPage({ user, onLogout }: DashboardPageProps) {
               video
               audio
               data-lk-theme="default"
-              onDisconnected={() => setActiveMeeting(null)}
+              onDisconnected={() => {
+                setMediaLoading(false)
+                setActiveMeeting(null)
+              }}
             >
               <ScreenShareStatus meetingId={activeMeeting.id} />
               <VideoConference />
@@ -365,7 +382,10 @@ export function DashboardPage({ user, onLogout }: DashboardPageProps) {
               <div className="flex items-center gap-2"><Video size={18} className="text-[#E88735]" /><h2 className="font-semibold">Recent meetings</h2></div>
               <div className="mt-4 space-y-3">
                 {data?.recentMeetings.length ? data.recentMeetings.map((meeting) => (
-                  <button type="button" key={meeting.id} onClick={() => setActiveMeeting(meeting)} className="flex w-full items-center justify-between rounded-lg border border-black/10 px-4 py-3 text-left">
+                  <button type="button" key={meeting.id} onClick={() => {
+                    setMediaLoading(true)
+                    setActiveMeeting(meeting)
+                  }} className="flex w-full items-center justify-between rounded-lg border border-black/10 px-4 py-3 text-left">
                     <div><p className="font-medium">{meeting.title}</p><p className="mt-1 text-xs text-black/50">{meeting.code} · {meeting.status}</p></div>
                     <span className="text-sm text-[#70452F]">Open</span>
                   </button>

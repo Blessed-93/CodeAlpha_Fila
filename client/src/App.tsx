@@ -7,6 +7,17 @@ function App() {
   const [mode, setMode] = useState<'login' | 'register'>('login')
   const [user, setUser] = useState<AuthUser | null>(null)
   const [checking, setChecking] = useState(true)
+  const [online, setOnline] = useState(navigator.onLine)
+
+  useEffect(() => {
+    const updateConnection = () => setOnline(navigator.onLine)
+    window.addEventListener('online', updateConnection)
+    window.addEventListener('offline', updateConnection)
+    return () => {
+      window.removeEventListener('online', updateConnection)
+      window.removeEventListener('offline', updateConnection)
+    }
+  }, [])
 
   useEffect(() => {
     authService.me()
@@ -31,7 +42,16 @@ function App() {
     return <AuthPage mode={mode} onAuthenticated={setUser} onChangeMode={setMode} />
   }
 
-  return <DashboardPage user={user} onLogout={() => void logout()} />
+  return (
+    <>
+      {!online && (
+        <div className="fixed left-1/2 top-3 z-50 -translate-x-1/2 rounded-lg bg-[#171717] px-4 py-2 text-xs text-white shadow-lg">
+          Reconnecting to the network...
+        </div>
+      )}
+      <DashboardPage user={user} onLogout={() => void logout()} />
+    </>
+  )
 }
 
 export default App
