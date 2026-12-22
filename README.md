@@ -47,6 +47,21 @@ npm run --prefix client dev
 - Frontend: `http://localhost:5173`
 - Backend health: `http://localhost:4000/api/health`
 
+## Authentication API
+
+The authentication milestone provides:
+
+- `POST /api/auth/register`
+- `POST /api/auth/login`
+- `POST /api/auth/refresh`
+- `POST /api/auth/logout`
+- `GET /api/auth/me`
+- `PATCH /api/auth/me`
+- `POST /api/auth/forgot-password`
+- `POST /api/auth/reset-password`
+
+Access and refresh tokens are stored in secure, HTTP-only cookies. Authentication endpoints are rate limited.
+
 ## Security notes
 
 WebRTC media transport is encrypted, but this project will not claim end-to-end encryption unless additional E2EE is implemented. LiveKit credentials and JWT secrets must remain server-only.

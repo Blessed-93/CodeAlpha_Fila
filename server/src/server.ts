@@ -5,6 +5,7 @@ import express from 'express'
 import { rateLimit } from 'express-rate-limit'
 import { createServer } from 'node:http'
 import { prisma } from './config/database'
+import authRoutes from './routes/auth.routes'
 
 dotenv.config()
 
@@ -27,6 +28,17 @@ app.use(
     legacyHeaders: false,
   }),
 )
+
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 20,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+})
+app.use('/api/auth/login', authLimiter)
+app.use('/api/auth/register', authLimiter)
+app.use('/api/auth/forgot-password', authLimiter)
+app.use('/api/auth', authRoutes)
 
 app.get('/api/health', async (_request, response) => {
   try {
