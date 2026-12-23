@@ -24,6 +24,19 @@ npm install --prefix server
 Set secrets and database credentials in process environment variables or your deployment secret manager.
 Do not place real credentials in source files or commit them to Git.
 
+For local development, copy the example with
+`Copy-Item server\.env.example server\.env`, set `DATABASE_URL`, and replace
+both JWT secret placeholders with separate random values. Generate each value
+with:
+
+```powershell
+node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+```
+
+The server loads `server/.env` when it starts, including when launched from the
+repository root with `npm run --prefix server dev`. Restart it after changing
+the file. Never use the example placeholders or commit `server/.env`.
+
 ## Database setup
 
 Create a PostgreSQL database and set `DATABASE_URL` in the process environment.
@@ -68,18 +81,23 @@ Access and refresh tokens are stored in secure, HTTP-only cookies. Authenticatio
 
 ## LiveKit media setup
 
-Configure `LIVEKIT_URL`, `LIVEKIT_API_KEY`, and `LIVEKIT_API_SECRET` in process environment variables or your deployment secret manager.
-Run an accessible LiveKit server and use `LIVEKIT_STUN_URL` only as a default network hint.
+Configure `LIVEKIT_URL`, `LIVEKIT_API_KEY`, and `LIVEKIT_API_SECRET` in
+`server/.env` for local development or your deployment secret manager.
+Run an accessible LiveKit server and use `LIVEKIT_STUN_URL` only as a default
+network hint.
 Production deployments should configure TURN/STUN infrastructure as required by network conditions.
 
-For local development, the included Windows LiveKit server can be started with:
+For local development, the included Windows LiveKit server can be started in a
+separate terminal from the repository root. The keys must match the values in
+`server/.env`:
 
 ```powershell
-.\tools\livekit\livekit-server.exe generate-keys
-.\tools\livekit\livekit-server.exe --dev --bind 0.0.0.0 --keys "API_KEY: API_SECRET"
+$livekit = Get-Content server\.env | ConvertFrom-StringData
+.\tools\livekit\livekit-server.exe --dev --bind 0.0.0.0 --keys "$($livekit.LIVEKIT_API_KEY): $($livekit.LIVEKIT_API_SECRET)"
 ```
 
-The Fila API must receive matching `LIVEKIT_URL`, `LIVEKIT_API_KEY`, and `LIVEKIT_API_SECRET` process variables.
+Restart the Fila API after changing `server/.env`. Its LiveKit URL and both
+credentials must match the local LiveKit server.
 
 ## Screen sharing
 

@@ -1,8 +1,10 @@
+import dotenv from 'dotenv'
 import cookieParser from 'cookie-parser'
 import cors from 'cors'
 import express from 'express'
 import { rateLimit } from 'express-rate-limit'
 import { createServer } from 'node:http'
+import path from 'node:path'
 import { prisma } from './config/database'
 import authRoutes from './routes/auth.routes'
 import meetingRoutes from './routes/meeting.routes'
@@ -12,6 +14,8 @@ import { Server as SocketServer } from 'socket.io'
 import { registerWhiteboard } from './sockets/whiteboard'
 import helmet from 'helmet'
 import hpp from 'hpp'
+
+dotenv.config({ path: path.resolve(__dirname, '../.env') })
 
 const app = express()
 const httpServer = createServer(app)
