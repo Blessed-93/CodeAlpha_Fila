@@ -26,6 +26,7 @@ router.get('/dashboard', async (request: AuthenticatedRequest, response) => {
     prisma.meeting.findMany({
       where: {
         participants: { some: { userId, status: { in: ['JOINED', 'LEFT'] } } },
+        status: { in: ['LIVE', 'ENDED'] },
       },
       include: {
         host: { select: { id: true, fullName: true } },
@@ -56,6 +57,29 @@ router.get('/dashboard', async (request: AuthenticatedRequest, response) => {
   ])
 
   response.json({ recentMeetings, upcomingMeetings, recentFiles })
+})
+
+router.get('/search', async (request: AuthenticatedRequest, response) => {
+  const parsed = z.object({ q: z.string().trim().min(1).max(120) }).safeParse(request.query)
+  if (!parsed.success) {
+    response.status(400).json({ error: 'A meeting search query is required' })
+    return
+  }
+
+  const meetings = await prisma.meeting.findMany({
+    where: {
+      participants: { some: { userId: request.userId! } },
+      OR: [
+        { title: { contains: parsed.data.q, mode: 'insensitive' } },
+        { code: { contains: parsed.data.q, mode: 'insensitive' } },
+      ],
+    },
+    include: { host: { select: { id: true, fullName: true } } },
+    orderBy: [{ scheduledAt: 'asc' }, { createdAt: 'desc' }],
+    take: 25,
+  })
+
+  response.json(meetings)
 })
 
 router.post('/', async (request: AuthenticatedRequest, response) => {

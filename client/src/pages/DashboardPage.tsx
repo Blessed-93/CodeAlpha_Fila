@@ -6,7 +6,9 @@ import {
   Menu,
   Plus,
   Download,
+  Search,
   Upload,
+  Users,
   Video,
   X,
 } from 'lucide-react'
@@ -14,6 +16,7 @@ import {
   LiveKitRoom,
   VideoConference,
   useLocalParticipant,
+  useParticipants,
   useTracks,
 } from '@livekit/components-react'
 import { Track } from 'livekit-client'
@@ -78,6 +81,17 @@ function ScreenShareStatus({ meetingId }: { meetingId: string }) {
   )
 }
 
+function MeetingParticipantCount() {
+  const participants = useParticipants()
+
+  return (
+    <div className="absolute left-4 top-4 z-30 flex items-center gap-2 rounded-full border border-white/10 bg-[#171717]/80 px-3 py-2 text-xs font-medium text-white shadow-lg">
+      <Users size={15} />
+      {participants.length} {participants.length === 1 ? 'participant' : 'participants'}
+    </div>
+  )
+}
+
 export function DashboardPage({ user, onLogout }: DashboardPageProps) {
   const [data, setData] = useState<DashboardData | null>(null)
   const [error, setError] = useState('')
@@ -96,6 +110,12 @@ export function DashboardPage({ user, onLogout }: DashboardPageProps) {
   const [uploadProgress, setUploadProgress] = useState<number | null>(null)
   const [fileError, setFileError] = useState('')
   const [whiteboardOpen, setWhiteboardOpen] = useState(false)
+  const [meetingSearch, setMeetingSearch] = useState('')
+  const [searchResponse, setSearchResponse] = useState<{
+    query: string
+    results: MeetingSummary[]
+    error?: string
+  } | null>(null)
 
   const load = async () => {
     setLoading(true)
@@ -127,6 +147,39 @@ export function DashboardPage({ user, onLogout }: DashboardPageProps) {
   }, [])
 
   useEffect(() => {
+    const query = meetingSearch.trim()
+    if (!query) return
+
+    let active = true
+    const timeout = window.setTimeout(() => {
+      meetingService.search(query)
+        .then((results) => {
+          if (active) setSearchResponse({ query, results })
+        })
+        .catch((caught) => {
+          if (active) {
+            setSearchResponse({
+              query,
+              results: [],
+              error: caught instanceof Error ? caught.message : 'Unable to search meetings',
+            })
+          }
+        })
+    }, 250)
+
+    return () => {
+      active = false
+      window.clearTimeout(timeout)
+    }
+  }, [meetingSearch])
+
+  const searchQuery = meetingSearch.trim()
+  const currentSearch = searchResponse?.query === searchQuery ? searchResponse : null
+  const searchResults = currentSearch?.results ?? null
+  const searchLoading = Boolean(searchQuery) && !currentSearch
+  const searchError = currentSearch?.error ?? ''
+
+  useEffect(() => {
     if (!activeMeeting) return
     getLiveKitCredentials(activeMeeting.id)
       .then((credentials) => {
@@ -156,6 +209,14 @@ export function DashboardPage({ user, onLogout }: DashboardPageProps) {
           title,
           scheduledAt ? new Date(scheduledAt).toISOString() : undefined,
         )
+        if (meeting.status === 'SCHEDULED') {
+          setMediaLoading(false)
+          setModal(null)
+          setTitle('')
+          setScheduledAt('')
+          await load()
+          return
+        }
         setActiveMeeting(meeting)
       } else {
         const meeting = await meetingService.join(meetingCode.trim().toUpperCase())
@@ -181,6 +242,17 @@ export function DashboardPage({ user, onLogout }: DashboardPageProps) {
     setMediaLoading(false)
     setActiveMeeting(null)
     await load()
+  }
+
+  const openSearchedMeeting = async (meeting: MeetingSummary) => {
+    setError('')
+    setMediaLoading(true)
+    try {
+      setActiveMeeting(await meetingService.join(meeting.code))
+    } catch (caught) {
+      setMediaLoading(false)
+      setError(caught instanceof Error ? caught.message : 'Unable to join meeting')
+    }
   }
 
   const handleFileUpload = async (file: globalThis.File | undefined) => {
@@ -269,6 +341,7 @@ export function DashboardPage({ user, onLogout }: DashboardPageProps) {
                 setActiveMeeting(null)
               }}
             >
+              <MeetingParticipantCount />
               <ScreenShareStatus meetingId={activeMeeting.id} />
               <VideoConference />
               {activeMeeting.host.id === user.id && (
@@ -366,9 +439,22 @@ export function DashboardPage({ user, onLogout }: DashboardPageProps) {
             <p className="text-sm font-semibold uppercase tracking-[0.16em] text-[#E88735]">Dashboard</p>
             <h1 className="mt-2 text-3xl font-semibold md:text-4xl">Welcome, {user.fullName}</h1>
           </div>
-          <div className="flex gap-3">
-            <button type="button" onClick={() => setModal('join')} className="rounded-lg border border-[#70452F] px-4 py-3 text-sm font-semibold text-[#70452F]">Join meeting</button>
-            <button type="button" onClick={() => setModal('create')} className="flex items-center gap-2 rounded-lg bg-[#70452F] px-4 py-3 text-sm font-semibold text-white"><Plus size={17} /> Create meeting</button>
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <div className="relative min-w-0 flex-1 sm:min-w-64">
+              <Search size={17} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-black/40" />
+              <input
+                type="search"
+                aria-label="Search meetings by title or code"
+                placeholder="Search meetings"
+                value={meetingSearch}
+                onChange={(event) => setMeetingSearch(event.target.value)}
+                className="w-full rounded-lg border border-black/10 bg-white py-3 pl-10 pr-4 text-sm outline-none transition focus:border-[#70452F] focus:ring-2 focus:ring-[#70452F]/15"
+              />
+            </div>
+            <div className="flex gap-3">
+              <button type="button" onClick={() => setModal('join')} className="rounded-lg border border-[#70452F] px-4 py-3 text-sm font-semibold text-[#70452F]">Join meeting</button>
+              <button type="button" onClick={() => setModal('create')} className="flex items-center gap-2 rounded-lg bg-[#70452F] px-4 py-3 text-sm font-semibold text-white"><Plus size={17} /> Create meeting</button>
+            </div>
           </div>
         </div>
 
@@ -376,6 +462,46 @@ export function DashboardPage({ user, onLogout }: DashboardPageProps) {
 
         {loading ? (
           <p className="mt-10 text-sm text-black/50">Loading meetings...</p>
+        ) : meetingSearch.trim() ? (
+          <section className="mt-8 rounded-xl border border-black/10 bg-white p-5">
+            <div className="flex items-center justify-between gap-4">
+              <h2 className="font-semibold">Meeting search</h2>
+              {searchResults && <span className="text-xs text-black/45">{searchResults.length} results</span>}
+            </div>
+            {searchError && <p className="mt-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{searchError}</p>}
+            {searchLoading ? (
+              <p className="py-8 text-center text-sm text-black/45">Searching meetings...</p>
+            ) : searchResults?.length ? (
+              <div className="mt-4 divide-y divide-black/5">
+                {searchResults.map((meeting) => (
+                  <div key={meeting.id} className="flex items-center justify-between gap-4 py-3">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium">{meeting.title}</p>
+                      <p className="mt-1 text-xs text-black/50">
+                        {meeting.code} · Hosted by {meeting.host.fullName}
+                        {meeting.scheduledAt && ` · ${new Date(meeting.scheduledAt).toLocaleString()}`}
+                      </p>
+                    </div>
+                    {meeting.status === 'LIVE' ? (
+                      <button
+                        type="button"
+                        onClick={() => void openSearchedMeeting(meeting)}
+                        className="shrink-0 rounded-lg bg-[#70452F] px-3 py-2 text-xs font-semibold text-white"
+                      >
+                        Join
+                      </button>
+                    ) : (
+                      <span className="shrink-0 rounded-full bg-[#F8F5F1] px-3 py-1.5 text-xs font-medium text-black/55">
+                        {meeting.status === 'SCHEDULED' ? 'Scheduled' : 'Ended'}
+                      </span>
+                    )}
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="py-8 text-center text-sm text-black/45">No matching meetings found</p>
+            )}
+          </section>
         ) : (
           <div className="mt-8 grid gap-6 lg:grid-cols-3">
             <section className="rounded-xl border border-black/10 bg-white p-5 lg:col-span-2">

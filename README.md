@@ -73,6 +73,7 @@ Access and refresh tokens are stored in secure, HTTP-only cookies. Authenticatio
 ## Meeting API
 
 - `GET /api/meetings/dashboard`
+- `GET /api/meetings/search?q=<term>` searches the signed-in user's meetings by title or code
 - `POST /api/meetings`
 - `GET /api/meetings/code/:code`
 - `POST /api/meetings/code/:code/join`
@@ -98,6 +99,10 @@ $livekit = Get-Content server\.env | ConvertFrom-StringData
 
 Restart the Fila API after changing `server/.env`. Its LiveKit URL and both
 credentials must match the local LiveKit server.
+
+The in-room controls include microphone and camera toggles, screen sharing,
+real-time chat, and a live participant count. LiveKit's built-in chat is not
+persisted after participants leave the room.
 
 ## Screen sharing
 

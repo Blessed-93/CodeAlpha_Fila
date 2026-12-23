@@ -49,6 +49,8 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
 
 export const meetingService = {
   dashboard: () => request<DashboardData>('/meetings/dashboard'),
+  search: (query: string) =>
+    request<MeetingSummary[]>(`/meetings/search?q=${encodeURIComponent(query)}`),
   create: (title: string, scheduledAt?: string) =>
     request<MeetingSummary>('/meetings', {
       method: 'POST',
